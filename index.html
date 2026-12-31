@@ -491,7 +491,7 @@
         </label>
       </div>
       <label>Inquiry<textarea name="message" placeholder="Product, target species or population, current data and timeline..."></textarea></label>
-      <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+      <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
       <button type="submit" class="btn btn-gold">Send inquiry</button>
       <p class="form-note" id="formStatus" role="status" aria-live="polite">Your inquiry is sent directly to our team at info@epigenixinno.com.</p>
     </form>
@@ -530,7 +530,7 @@
     document.getElementById('pillarSel').value = a.getAttribute('href') === '#animal' ? 'Animal health' : 'Human health';
   }));
 
-  // Inquiry form: delivered by FormSubmit to info@epigenixinno.com
+  // Inquiry form: delivered by Web3Forms to info@epigenixinno.com
   document.getElementById('inquiryForm').addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target;
@@ -550,16 +550,17 @@
       pillar: f.pillar.value,
       service: f.service.value,
       message: f.message.value.trim(),
-      _subject: 'Quote request [' + f.pillar.value + ']: ' + f.service.value + ' — ' + (f.company.value.trim() || name),
-      _replyto: f.email.value.trim(),
-      _template: 'table',
-      _honey: f._honey.value
+      access_key: '1b5940d2-92a8-4df4-8943-eaba31d707d7',
+      from_name: 'Epigenix Innovation website',
+      subject: 'Quote request [' + f.pillar.value + ']: ' + f.service.value + ' — ' + (f.company.value.trim() || name),
+      replyto: f.email.value.trim(),
+      botcheck: f.botcheck.checked
     };
     btn.disabled = true;
     btn.textContent = 'Sending...';
     show('Sending your inquiry...', '');
     try {
-      const res = await fetch('https://formsubmit.co/ajax/info@epigenixinno.com', {
+      const res = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify(data)
