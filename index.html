@@ -491,8 +491,9 @@
         </label>
       </div>
       <label>Inquiry<textarea name="message" placeholder="Product, target species or population, current data and timeline..."></textarea></label>
+      <input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
       <button type="submit" class="btn btn-gold">Send inquiry</button>
-      <p class="form-note">Submitting opens your email app with this message ready to send to info@epigenixinno.com.</p>
+      <p class="form-note" id="formStatus" role="status" aria-live="polite">Your inquiry is sent directly to our team at info@epigenixinno.com.</p>
     </form>
   </div>
 </section>
@@ -529,15 +530,51 @@
     document.getElementById('pillarSel').value = a.getAttribute('href') === '#animal' ? 'Animal health' : 'Human health';
   }));
 
-  document.getElementById('inquiryForm').addEventListener('submit', e => {
+  // Inquiry form: delivered by FormSubmit to info@epigenixinno.com
+  document.getElementById('inquiryForm').addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target;
-    if (!f.first.value.trim() || !f.email.value.trim()) { alert('Please enter your name and email address.'); return; }
-    const name = (f.first.value + ' ' + f.last.value).trim();
-    const subject = 'Quote request [' + f.pillar.value + ']: ' + f.service.value + ' — ' + (f.company.value || name);
-    const body = 'Name: ' + name + '\nCompany: ' + f.company.value + '\nEmail: ' + f.email.value +
-      '\nPillar: ' + f.pillar.value + '\nService: ' + f.service.value + '\n\n' + f.message.value;
-    window.location.href = 'mailto:info@epigenixinno.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    const btn = f.querySelector('button[type="submit"]');
+    const status = document.getElementById('formStatus');
+    const show = (text, color) => { status.textContent = text; status.style.color = color; };
+    if (btn.disabled) return;
+    if (!f.first.value.trim() || !f.email.value.trim() || !f.message.value.trim()) {
+      show('Please enter your first name, email address and inquiry.', '#F2A59B'); return;
+    }
+    if (!f.email.checkValidity()) { show('Please enter a valid email address.', '#F2A59B'); f.email.focus(); return; }
+    const name = (f.first.value.trim() + ' ' + f.last.value.trim()).trim();
+    const data = {
+      name: name,
+      company: f.company.value.trim(),
+      email: f.email.value.trim(),
+      pillar: f.pillar.value,
+      service: f.service.value,
+      message: f.message.value.trim(),
+      _subject: 'Quote request [' + f.pillar.value + ']: ' + f.service.value + ' — ' + (f.company.value.trim() || name),
+      _replyto: f.email.value.trim(),
+      _template: 'table',
+      _honey: f._honey.value
+    };
+    btn.disabled = true;
+    btn.textContent = 'Sending...';
+    show('Sending your inquiry...', '');
+    try {
+      const res = await fetch('https://formsubmit.co/ajax/info@epigenixinno.com', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      const out = await res.json();
+      if (!res.ok || String(out.success) !== 'true') throw new Error(out.message || 'HTTP ' + res.status);
+      f.reset();
+      show('Thank you. Your inquiry has been sent. We will reply by email.', '#D4B47A');
+    } catch (err) {
+      console.error('Inquiry form:', err);
+      show('Your inquiry could not be sent. Please try again, or email us at info@epigenixinno.com.', '#F2A59B');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Send inquiry';
+    }
   });
 </script>
 </body>
